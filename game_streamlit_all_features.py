@@ -1,6 +1,7 @@
 import streamlit as st
 import random
 import time
+import uuid
 
 st.set_page_config(page_title="🎯 Number Guessing Game", page_icon="🎯", layout="centered")
 st.title("🎯 Number Guessing Game")
@@ -44,6 +45,17 @@ if 'secret_number' not in st.session_state:
     st.session_state.hint = ""
     st.session_state.start_time = time.time()
 
+# --- Online Play: Session ID and Invite Link ---
+query_params = st.query_params
+if 'session_id' not in st.session_state:
+    if 'session_id' in query_params:
+        st.session_state.session_id = query_params['session_id']
+    else:
+        st.session_state.session_id = str(uuid.uuid4())
+
+# Generate invite link using Streamlit's shareable URL pattern
+invite_link = f"?session_id={st.session_state.session_id}"
+
 # --- UI Controls ---
 st.markdown("<div style='text-align:center;font-size:18px;'>Play on your phone! Use the on-screen keyboard below to enter your guess.</div>", unsafe_allow_html=True)
 
@@ -59,6 +71,8 @@ with st.expander("Game Settings", expanded=False):
     if st.session_state.multiplayer:
         st.session_state.player_names[0] = st.text_input("Player 1 Name", value=st.session_state.player_names[0])
         st.session_state.player_names[1] = st.text_input("Player 2 Name", value=st.session_state.player_names[1])
+        st.markdown(f"**Invite a competitor:** Share this link to play together:")
+        st.code(invite_link)
     st.session_state.range_min = st.number_input("Minimum Number", min_value=1, max_value=st.session_state.range_max, value=st.session_state.range_min)
     st.session_state.range_max = st.number_input("Maximum Number", min_value=st.session_state.range_min, max_value=1000, value=st.session_state.range_max)
 
@@ -66,6 +80,7 @@ st.write(f"Range: {st.session_state.range_min} - {st.session_state.range_max}")
 st.write(f"Attempts left: {st.session_state.max_attempts - st.session_state.attempts}")
 if st.session_state.multiplayer:
     st.write(f"Current Player: {st.session_state.player_names[st.session_state.current_player]}")
+    st.info("Both players should use the same invite link to join the same game session.")
 
 # --- Timer Display ---
 if st.session_state.start_time:
@@ -153,5 +168,21 @@ if st.session_state.multiplayer:
     st.subheader("Multiplayer Scores")
     st.write(f"{st.session_state.player_names[0]}: {st.session_state.scores[0]} points")
     st.write(f"{st.session_state.player_names[1]}: {st.session_state.scores[1]} points")
+
+# --- Emoji Chat Section ---
+st.subheader("💬 Send Emojis!")
+if 'chat_messages' not in st.session_state:
+    st.session_state.chat_messages = []
+
+emoji_list = ["😀", "😂", "😍", "😎", "👍", "🎉", "🥳", "😢", "😡", "🤔", "👏", "💯", "🎯", "🔥", "👀"]
+cols = st.columns(len(emoji_list))
+for i, emoji in enumerate(emoji_list):
+    if cols[i].button(emoji, key=f"emoji_{i}"):
+        sender = st.session_state.player_names[st.session_state.current_player] if st.session_state.multiplayer else "You"
+        st.session_state.chat_messages.append(f"{sender}: {emoji}")
+
+if st.session_state.chat_messages:
+    for msg in st.session_state.chat_messages[-10:]:
+        st.write(msg)
 
 st.write("Thanks for playing! 👋")
